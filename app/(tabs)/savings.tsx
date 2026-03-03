@@ -43,10 +43,25 @@ export default function SavingsScreen() {
     } catch (e) { Alert.alert('Error', 'Failed to deposit'); }
   };
 
+  const handleDelete = (id: string, goalName: string) => {
+    Alert.alert('Delete', `Delete "${goalName}"?`, [
+      { text: 'Cancel' },
+      { text: 'Delete', style: 'destructive', onPress: async () => { await savingsAPI.delete(id); fetchSavings(); } },
+    ]);
+  };
+
   const getProgress = (saved: number, goal: number) => goal > 0 ? Math.min((saved / goal) * 100, 100) : 0;
+  const totalSaved = savings.reduce((sum, s) => sum + (s.amountSaved || 0), 0);
+
+  const TYPE_COLORS: Record<string, string> = { EMERGENCY: Colors.danger, SINKING: '#f59e0b', LONG_TERM: Colors.success };
 
   return (
     <View style={styles.container}>
+      <View style={styles.totalCard}>
+        <Text style={styles.totalLabel}>Total Saved</Text>
+        <Text style={styles.totalAmount}>KSh {totalSaved.toLocaleString()}</Text>
+      </View>
+
       <FlatList
         data={savings}
         keyExtractor={(item) => item.id}
@@ -54,26 +69,32 @@ export default function SavingsScreen() {
         ListEmptyComponent={<Text style={styles.empty}>No savings goals yet.</Text>}
         renderItem={({ item }) => {
           const progress = getProgress(item.amountSaved, item.goalAmount);
+          const typeColor = TYPE_COLORS[item.type] || Colors.primary;
           return (
-            <TouchableOpacity style={styles.card} onPress={() => { setSelectedGoal(item); setShowDepositModal(true); }}>
+            <TouchableOpacity
+              style={styles.card}
+              onPress={() => { setSelectedGoal(item); setShowDepositModal(true); }}
+              onLongPress={() => handleDelete(item.id, item.name)}
+            >
               <View style={styles.cardHeader}>
                 <Text style={styles.cardName}>{item.name}</Text>
-                <View style={[styles.typeBadge, { backgroundColor: item.type === 'EMERGENCY' ? Colors.danger + '20' : item.type === 'SINKING' ? Colors.warning + '20' : Colors.success + '20' }]}>
-                  <Text style={[styles.typeText, { color: item.type === 'EMERGENCY' ? Colors.danger : item.type === 'SINKING' ? Colors.warning : Colors.success }]}>{item.type}</Text>
+                <View style={[styles.typeBadge, { backgroundColor: typeColor + '20' }]}>
+                  <Text style={[styles.typeText, { color: typeColor }]}>{item.type.replace('_', ' ')}</Text>
                 </View>
               </View>
               <View style={styles.progressRow}>
-                <Text style={styles.savedText}>KSh {(item.amountSaved / 100).toLocaleString()}</Text>
-                <Text style={styles.goalText}>/ KSh {(item.goalAmount / 100).toLocaleString()}</Text>
+                <Text style={styles.savedText}>KSh {item.amountSaved.toLocaleString()}</Text>
+                <Text style={styles.goalText}>/ KSh {item.goalAmount.toLocaleString()}</Text>
               </View>
               <View style={styles.progressBar}>
-                <View style={[styles.progressFill, { width: `${progress}%`, backgroundColor: Colors.primary }]} />
+                <View style={[styles.progressFill, { width: `${progress}%`, backgroundColor: typeColor }]} />
               </View>
               <Text style={styles.progressPercent}>{progress.toFixed(0)}% complete</Text>
             </TouchableOpacity>
           );
         }}
       />
+
       <TouchableOpacity style={styles.fab} onPress={() => setShowModal(true)}>
         <Ionicons name="add" size={28} color={Colors.white} />
       </TouchableOpacity>
@@ -87,7 +108,7 @@ export default function SavingsScreen() {
             <Text style={styles.label}>Type</Text>
             <View style={styles.typeRow}>
               {['EMERGENCY', 'SINKING', 'LONG_TERM'].map((t) => (
-                <TouchableOpacity key={t} style={[styles.catChip, type === t && styles.catChipActive]} onPress={() => setType(t)}>
+                <TouchableOpacity key={t} style={[styles.catChip, type === t && { backgroundColor: TYPE_COLORS[t], borderColor: TYPE_COLORS[t] }]} onPress={() => setType(t)}>
                   <Text style={[styles.catChipText, type === t && styles.catChipTextActive]}>{t.replace('_', ' ')}</Text>
                 </TouchableOpacity>
               ))}
@@ -120,6 +141,9 @@ export default function SavingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
+  totalCard: { backgroundColor: Colors.surface, marginHorizontal: Spacing.lg, marginTop: Spacing.md, padding: Spacing.lg, borderRadius: BorderRadius.lg, borderLeftWidth: 3, borderLeftColor: Colors.primary },
+  totalLabel: { fontSize: FontSize.xs, color: Colors.textSecondary, textTransform: 'uppercase', fontWeight: '600' },
+  totalAmount: { fontSize: FontSize.xxl, fontWeight: 'bold', color: Colors.primary, marginTop: 4 },
   empty: { color: Colors.textMuted, textAlign: 'center', marginTop: 60, fontSize: FontSize.md },
   card: { backgroundColor: Colors.surface, marginHorizontal: Spacing.lg, marginTop: Spacing.md, padding: Spacing.lg, borderRadius: BorderRadius.lg },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.sm },
@@ -140,7 +164,6 @@ const styles = StyleSheet.create({
   label: { color: Colors.textSecondary, fontSize: FontSize.sm, fontWeight: '600', marginBottom: Spacing.sm },
   typeRow: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.md },
   catChip: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.full, borderWidth: 1, borderColor: Colors.border },
-  catChipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   catChipText: { color: Colors.textSecondary, fontSize: FontSize.sm },
   catChipTextActive: { color: Colors.white },
   modalActions: { flexDirection: 'row', gap: Spacing.md, marginTop: Spacing.lg },

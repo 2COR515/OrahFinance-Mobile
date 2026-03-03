@@ -6,6 +6,11 @@ import { Colors, Spacing, FontSize, BorderRadius } from '../../src/constants/the
 
 const CATEGORIES = ['SALARY', 'BUSINESS', 'FREELANCE', 'INVESTMENTS', 'GIFTS', 'REFUNDS', 'SIDE_HUSTLE', 'RENTAL', 'BONUS', 'OTHER'];
 
+const CATEGORY_LABELS: Record<string, string> = {
+  SALARY: 'Salary', BUSINESS: 'Business', FREELANCE: 'Freelance', INVESTMENTS: 'Investments',
+  GIFTS: 'Gifts', REFUNDS: 'Refunds', SIDE_HUSTLE: 'Side Hustle', RENTAL: 'Rental', BONUS: 'Bonus', OTHER: 'Other',
+};
+
 export default function IncomeScreen() {
   const [incomes, setIncomes] = useState<any[]>([]);
   const [showModal, setShowModal] = useState(false);
@@ -19,7 +24,6 @@ export default function IncomeScreen() {
   }, []);
 
   const onRefresh = useCallback(async () => { setRefreshing(true); await fetchIncomes(); setRefreshing(false); }, [fetchIncomes]);
-
   useEffect(() => { fetchIncomes(); }, [fetchIncomes]);
 
   const handleAdd = async () => {
@@ -34,27 +38,42 @@ export default function IncomeScreen() {
     }
   };
 
+  const handleDelete = (id: string) => {
+    Alert.alert('Delete', 'Are you sure?', [
+      { text: 'Cancel' },
+      { text: 'Delete', style: 'destructive', onPress: async () => { await incomeAPI.delete(id); fetchIncomes(); } },
+    ]);
+  };
+
+  const totalIncome = incomes.reduce((sum, i) => sum + (i.amount || 0), 0);
+
   return (
     <View style={styles.container}>
+      <View style={styles.totalCard}>
+        <Text style={styles.totalLabel}>Total Income</Text>
+        <Text style={styles.totalAmount}>KSh {totalIncome.toLocaleString()}</Text>
+      </View>
+
       <FlatList
         data={incomes}
         keyExtractor={(item) => item.id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />}
         ListEmptyComponent={<Text style={styles.empty}>No income recorded yet.</Text>}
         renderItem={({ item }) => (
-          <View style={styles.row}>
+          <TouchableOpacity style={styles.row} onLongPress={() => handleDelete(item.id)}>
             <View style={styles.rowLeft}>
               <View style={[styles.catDot, { backgroundColor: Colors.success }]} />
-              <View>
-                <Text style={styles.rowCategory}>{item.category}</Text>
-                {item.source && <Text style={styles.rowDesc}>{item.source}</Text>}
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowCategory}>{CATEGORY_LABELS[item.category] || item.category}</Text>
+                {item.source ? <Text style={styles.rowDesc}>{item.source}</Text> : null}
                 <Text style={styles.rowDate}>{new Date(item.date).toLocaleDateString()}</Text>
               </View>
             </View>
-            <Text style={styles.rowAmount}>+KSh {(item.amount / 100).toLocaleString()}</Text>
-          </View>
+            <Text style={styles.rowAmount}>+KSh {item.amount.toLocaleString()}</Text>
+          </TouchableOpacity>
         )}
       />
+
       <TouchableOpacity style={styles.fab} onPress={() => setShowModal(true)}>
         <Ionicons name="add" size={28} color={Colors.white} />
       </TouchableOpacity>
@@ -68,7 +87,7 @@ export default function IncomeScreen() {
             <FlatList data={CATEGORIES} horizontal showsHorizontalScrollIndicator={false} keyExtractor={(item) => item} style={{ maxHeight: 40, marginBottom: 12 }}
               renderItem={({ item }) => (
                 <TouchableOpacity style={[styles.catChip, category === item && styles.catChipActive]} onPress={() => setCategory(item)}>
-                  <Text style={[styles.catChipText, category === item && styles.catChipTextActive]}>{item.replace('_', ' ')}</Text>
+                  <Text style={[styles.catChipText, category === item && styles.catChipTextActive]}>{CATEGORY_LABELS[item] || item}</Text>
                 </TouchableOpacity>
               )}
             />
@@ -86,9 +105,12 @@ export default function IncomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
+  totalCard: { backgroundColor: Colors.surface, marginHorizontal: Spacing.lg, marginTop: Spacing.md, padding: Spacing.lg, borderRadius: BorderRadius.lg, borderLeftWidth: 3, borderLeftColor: Colors.success },
+  totalLabel: { fontSize: FontSize.xs, color: Colors.textSecondary, textTransform: 'uppercase', fontWeight: '600' },
+  totalAmount: { fontSize: FontSize.xxl, fontWeight: 'bold', color: Colors.success, marginTop: 4 },
   empty: { color: Colors.textMuted, textAlign: 'center', marginTop: 60, fontSize: FontSize.md },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: Colors.surface, marginHorizontal: Spacing.lg, marginTop: Spacing.sm, padding: Spacing.lg, borderRadius: BorderRadius.md },
-  rowLeft: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  rowLeft: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, flex: 1 },
   catDot: { width: 10, height: 10, borderRadius: 5 },
   rowCategory: { color: Colors.text, fontSize: FontSize.md, fontWeight: '600' },
   rowDesc: { color: Colors.textSecondary, fontSize: FontSize.sm },

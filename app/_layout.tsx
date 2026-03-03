@@ -23,10 +23,12 @@ export default function RootLayout() {
       >
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="subscription/index"
-          options={{ title: 'Choose Plan', presentation: 'modal' }}
-        />
+        <Stack.Screen name="subscription/index" options={{ title: 'Choose Plan', presentation: 'modal' }} />
+        <Stack.Screen name="budgets/index" options={{ headerShown: false }} />
+        <Stack.Screen name="reports/index" options={{ headerShown: false }} />
+        <Stack.Screen name="settings/index" options={{ headerShown: false }} />
+        <Stack.Screen name="help/index" options={{ headerShown: false }} />
+        <Stack.Screen name="about/index" options={{ headerShown: false }} />
       </Stack>
     </>
   );
