@@ -7,6 +7,7 @@ import { Colors, Spacing, FontSize, BorderRadius } from '../../src/constants/the
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const { login, isLoading } = useAuthStore();
 
   const handleLogin = async () => {
@@ -14,11 +15,11 @@ export default function LoginScreen() {
       Alert.alert('Error', 'Please fill in all fields');
       return;
     }
-    const success = await login(email.trim(), password);
-    if (success) {
+    const result = await login(email.trim(), password);
+    if (result.success) {
       router.replace('/(tabs)');
     } else {
-      Alert.alert('Login Failed', 'Invalid email or password');
+      Alert.alert('Login Failed', result.error || 'Invalid email or password');
     }
   };
 
@@ -46,14 +47,22 @@ export default function LoginScreen() {
           />
 
           <Text style={styles.label}>Password</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Enter your password"
-            placeholderTextColor={Colors.textMuted}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-          />
+          <View style={styles.passwordContainer}>
+            <TextInput
+              style={styles.passwordInput}
+              placeholder="Enter your password"
+              placeholderTextColor={Colors.textMuted}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={!showPassword}
+            />
+            <TouchableOpacity
+              style={styles.eyeButton}
+              onPress={() => setShowPassword(!showPassword)}
+            >
+              <Text style={styles.eyeText}>{showPassword ? '🙈' : '👁️'}</Text>
+            </TouchableOpacity>
+          </View>
 
           {/* Forgot Password Link */}
           <Link href="/(auth)/forgot-password" asChild>
@@ -94,7 +103,21 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: FontSize.md, color: Colors.textSecondary },
   form: { gap: Spacing.md },
   label: { fontSize: FontSize.sm, fontWeight: '600', color: Colors.textSecondary, marginBottom: Spacing.xs },
-  input: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md, fontSize: FontSize.lg, color: Colors.text },
+  input: {
+    backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border,
+    borderRadius: BorderRadius.md, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md,
+    fontSize: FontSize.lg, color: Colors.text,
+  },
+  passwordContainer: {
+    flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.surface,
+    borderWidth: 1, borderColor: Colors.border, borderRadius: BorderRadius.md,
+  },
+  passwordInput: {
+    flex: 1, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md,
+    fontSize: FontSize.lg, color: Colors.text,
+  },
+  eyeButton: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.md },
+  eyeText: { fontSize: 20 },
   forgotContainer: { alignSelf: 'flex-end', marginTop: -Spacing.xs },
   forgotText: { color: Colors.primaryLight, fontSize: FontSize.sm, fontWeight: '500' },
   button: { backgroundColor: Colors.primary, borderRadius: BorderRadius.md, paddingVertical: Spacing.lg, alignItems: 'center', marginTop: Spacing.lg },

@@ -16,7 +16,6 @@ api.interceptors.request.use(async (config) => {
   const token = await SecureStore.getItemAsync('session_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
-    config.headers.Cookie = `next-auth.session-token=${token}`;
   }
   return config;
 });
@@ -38,15 +37,7 @@ export default api;
 
 export const authAPI = {
   login: async (email: string, password: string) => {
-    const csrfRes = await api.get('/auth/csrf');
-    const csrfToken = csrfRes.data.csrfToken;
-
-    const res = await api.post('/auth/callback/credentials', {
-      email,
-      password,
-      csrfToken,
-      redirect: false,
-    });
+    const res = await api.post('/auth/mobile-login', { email, password });
     return res.data;
   },
 
@@ -56,7 +47,7 @@ export const authAPI = {
   },
 
   getSession: async () => {
-    const res = await api.get('/auth/session');
+    const res = await api.get('/auth/mobile-login');
     return res.data;
   },
 

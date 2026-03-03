@@ -6,13 +6,15 @@ interface User {
   id: string;
   email: string;
   name: string | null;
+  role?: string;
+  emailVerified?: boolean;
 }
 
 interface AuthState {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   register: (email: string, password: string, name: string) => Promise<{ success: boolean; requiresVerification?: boolean; error?: string }>;
   logout: () => Promise<void>;
   checkSession: () => Promise<void>;
@@ -31,16 +33,17 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       set({ isLoading: true });
       const result = await authAPI.login(email, password);
-      if (result?.user) {
-        await SecureStore.setItemAsync('session_token', result.sessionToken || '');
+      if (result?.user && result?.sessionToken) {
+        await SecureStore.setItemAsync('session_token', result.sessionToken);
         set({ user: result.user, isAuthenticated: true, isLoading: false });
-        return true;
+        return { success: true };
       }
       set({ isLoading: false });
-      return false;
-    } catch (error) {
+      return { success: false, error: 'Invalid response from server' };
+    } catch (error: any) {
       set({ isLoading: false });
-      return false;
+      const msg = error.response?.data?.error || 'Invalid email or password';
+      return { success: false, error: msg };
     }
   },
 
@@ -75,9 +78,11 @@ export const useAuthStore = create<AuthState>((set) => ({
       if (session?.user) {
         set({ user: session.user, isAuthenticated: true, isLoading: false });
       } else {
+        await SecureStore.deleteItemAsync('session_token');
         set({ isLoading: false, isAuthenticated: false });
       }
     } catch {
+      await SecureStore.deleteItemAsync('session_token');
       set({ isLoading: false, isAuthenticated: false });
     }
   },
